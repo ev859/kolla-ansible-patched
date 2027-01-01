@@ -1,0 +1,13 @@
+---
+features:
+  - |
+    Adds an optional ``cinder_volume_bindto_tgtd_enabled`` variable (disabled
+    by default). When enabled on a deployment using the Cinder LVM backend with
+    the ``tgtadm`` target helper, the systemd unit of the ``cinder_volume``
+    container declares ``After``/``Requires``/``PartOf`` dependencies on the
+    systemd unit of the ``tgtd`` container on hosts where ``tgtd`` is
+    deployed. This ensures ``cinder-volume`` starts only after ``tgtd``, is
+    stopped when ``tgtd`` stops, and is restarted when ``tgtd`` is restarted,
+    including automatic restarts after a failure. Kolla-Ansible also restarts
+    ``cinder-volume`` if the ``tgtd`` container is recreated by the ``tgtd``
+    handler.

@@ -53,6 +53,11 @@ cinder_services:
     volumes: "{{ cinder_volume_default_volumes + cinder_volume_extra_volumes + lookup('vars', 'run_default_volumes_' + kolla_container_engine) }}"
     dimensions: "{{ cinder_volume_dimensions }}"
     healthcheck: "{{ cinder_volume_healthcheck }}"
+    systemd_bindto: >-
+      {{ ['tgtd'] if (cinder_volume_bindto_tgtd_enabled | bool and
+                      enable_tgtd | bool and
+                      'tgtd' in groups and inventory_hostname in groups['tgtd'])
+         else [] }}
   cinder-backup:
     container_name: cinder_backup
     group: >-

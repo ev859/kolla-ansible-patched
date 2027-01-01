@@ -1,0 +1,73 @@
+---
+- name: Get container facts before restarting tgtd
+  become: true
+  kolla_container_facts:
+    action: get_containers
+    args:
+      get_all_containers: true
+    container_engine: "{{ kolla_container_engine }}"
+    name:
+      - tgtd
+      - cinder_volume
+  check_mode: false
+  register: iscsi_tgtd_container_facts_before
+  when:
+    - cinder_volume_bindto_tgtd_enabled | bool
+    - enable_tgtd | bool
+
+- name: Restart tgtd container service
+  vars:
+    service_name: "tgtd"
+    service: "{{ iscsi_services[service_name] }}"
+  become: true
+  kolla_container:
+    action: "recreate_or_restart_container"
+    common_options: "{{ docker_common_options }}"
+    name: "{{ service.container_name }}"
+    image: "{{ service.image }}"
+    ipc_mode: "{{ service.ipc_mode }}"
+    privileged: "{{ service.privileged }}"
+    volumes: "{{ service.volumes | reject('equalto', '') | list }}"
+    dimensions: "{{ service.dimensions }}"
+
+- name: Get container facts after restarting tgtd
+  become: true
+  kolla_container_facts:
+    action: get_containers
+    args:
+      get_all_containers: true
+    container_engine: "{{ kolla_container_engine }}"
+    name:
+      - tgtd
+  check_mode: false
+  register: iscsi_tgtd_container_facts_after
+  when:
+    - cinder_volume_bindto_tgtd_enabled | bool
+    - enable_tgtd | bool
+    - iscsi_tgtd_container_facts_before is not skipped
+    - >-
+      (iscsi_tgtd_container_facts_before.containers |
+       default({})).get('cinder_volume', {}).get('State', {}).get(
+       'Status', '') in ['running', 'restarting']
+
+- name: Restart cinder-volume container if tgtd was recreated
+  become: true
+  kolla_container:
+    action: "restart_container"
+    common_options: "{{ docker_common_options }}"
+    name: "cinder_volume"
+    systemd_bindto: "{{ ['tgtd'] }}"
+  when:
+    - cinder_volume_bindto_tgtd_enabled | bool
+    - enable_tgtd | bool
+    - iscsi_tgtd_container_facts_before is not skipped
+    - iscsi_tgtd_container_facts_after is not skipped
+    - >-
+      (iscsi_tgtd_container_facts_before.containers |
+       default({})).get('cinder_volume', {}).get('State', {}).get(
+       'Status', '') in ['running', 'restarting']
+    - >-
+      (iscsi_tgtd_container_facts_before.containers |
+       default({})).get('tgtd', {}).get('Id') !=
+      (iscsi_tgtd_container_facts_after.containers |
+       default({})).get('tgtd', {}).get('Id')

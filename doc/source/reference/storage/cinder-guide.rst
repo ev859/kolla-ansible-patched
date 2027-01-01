@@ -173,6 +173,29 @@ exist on the server and following parameter must be specified in
 
    enable_cinder_backend_lvm: true
 
+Binding cinder-volume to tgtd
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When using the LVM backend with the ``tgtadm`` target helper, ``tgtd`` does
+not persist its iSCSI targets. If ``tgtd`` is restarted, ``cinder-volume``
+must also be restarted so that targets for in-use volumes are re-exported.
+
+To bind the ``cinder-volume`` systemd unit to the ``tgtd`` systemd unit on
+hosts where both run, set the following in ``globals.yml``:
+
+.. code-block:: yaml
+
+   cinder_volume_bindto_tgtd_enabled: true
+
+With this option enabled, ``cinder-volume`` is ordered after ``tgtd``,
+requires ``tgtd``, and is stopped or restarted when ``tgtd`` is stopped or
+restarted, including automatic ``tgtd`` restarts after a failure.
+
+This option requires Cinder with the LVM backend and the ``tgtadm`` target
+helper to be enabled (``enable_cinder``, ``enable_cinder_backend_lvm``, and
+``cinder_target_helper: tgtadm``). The precheck fails if the option is enabled
+without these requirements.
+
 Cinder backend with external iSCSI storage
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

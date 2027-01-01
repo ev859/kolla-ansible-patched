@@ -151,6 +151,50 @@ class TestSystemd(base.BaseTestCase):
 
         self.assertEqual(ref_string, ret_string)
 
+    def test_generate_unit_file_default(self):
+        p = dict(self.params_dict, container_engine='podman')
+        sw = swm.SystemdWorker(p)
+
+        content = sw.generate_unit_file()
+
+        self.assertIn('After=network-online.target\n', content)
+        self.assertIn('Wants=network-online.target\n', content)
+        self.assertNotIn('BindsTo', content)
+        self.assertNotIn('Requires', content)
+        self.assertNotIn('PartOf=kolla-', content)
+
+    def test_generate_unit_file_with_bindto(self):
+        p = dict(self.params_dict,
+                 container_engine='podman',
+                 systemd_bindto=['tgtd'])
+        sw = swm.SystemdWorker(p)
+
+        content = sw.generate_unit_file()
+
+        self.assertIn('After=network-online.target\n', content)
+        self.assertIn(
+            'After=kolla-tgtd-container.service\n'
+            'Requires=kolla-tgtd-container.service\n'
+            'PartOf=kolla-tgtd-container.service\n',
+            content)
+        self.assertNotIn('BindsTo', content)
+
+    def test_generate_unit_file_bindto_multiple(self):
+        p = dict(self.params_dict,
+                 container_engine='podman',
+                 systemd_bindto=['tgtd', 'iscsid'])
+        sw = swm.SystemdWorker(p)
+
+        content = sw.generate_unit_file()
+
+        for dep in ('tgtd', 'iscsid'):
+            unit = 'kolla-{}-container.service'.format(dep)
+            self.assertIn(
+                'After={unit}\nRequires={unit}\n'
+                'PartOf={unit}\n'.format(unit=unit),
+                content)
+            self.assertNotIn('BindsTo', content)
+
     def test_create_unit_file(self):
         self.sw.generate_unit_file = mock.Mock(return_value='test data')
         self.sw.check_unit_change = mock.Mock(return_value=True)

@@ -210,6 +210,16 @@ options:
       - running
       - exited
       - paused
+  systemd_bindto:
+    description:
+      - List of other kolla container names the systemd unit of this
+        container should be bound to via C(After=), C(Requires=) and
+        C(PartOf=). The unit will only start after the listed units and
+        will be stopped or restarted when the listed units are stopped or
+        restarted, including automatic restarts after a failure.
+    required: False
+    type: list
+    default: []
   tty:
     description:
       - Allocate TTY to container
@@ -321,6 +331,7 @@ def generate_module():
                    choices=['running',
                             'exited',
                             'paused']),
+        systemd_bindto=dict(required=False, type='list', default=list()),
         tls_verify=dict(required=False, type='bool', default=False),
         tls_cert=dict(required=False, type='str'),
         tls_key=dict(required=False, type='str'),

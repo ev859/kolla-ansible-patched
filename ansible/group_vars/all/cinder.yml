@@ -11,6 +11,11 @@ enable_cinder_backend_pure_roce: false
 enable_cinder_backend_pure_nvme_tcp: false
 enable_cinder_backend_lightbits: false
 
+# If true, bind the cinder-volume systemd unit to the tgtd systemd unit on
+# hosts where tgtd is enabled. Requires enable_cinder, the LVM backend using
+# the tgtadm target helper, and tgtd.
+cinder_volume_bindto_tgtd_enabled: false
+
 #################################
 # Cinder backends
 #################################

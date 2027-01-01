@@ -89,6 +89,7 @@ class ModuleArgsTest(base.BaseTestCase):
                        choices=['running',
                                 'exited',
                                 'paused']),
+            systemd_bindto=dict(required=False, type='list', default=list()),
             tls_verify=dict(required=False, type='bool', default=False),
             tls_cert=dict(required=False, type='str'),
             tls_key=dict(required=False, type='str'),

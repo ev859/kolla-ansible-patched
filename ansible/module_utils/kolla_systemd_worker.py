@@ -24,7 +24,7 @@ TEMPLATE = '''# ${service_name}
 Description=${engine} ${service_name}
 After=${deps}
 Wants=${deps}
-PartOf=kolla.target
+${bindto_deps}PartOf=kolla.target
 StartLimitInterval=${restart_timeout}
 StartLimitBurst=${restart_retries}
 
@@ -54,6 +54,15 @@ class SystemdWorker(object):
         else:
             dependencies = 'network-online.target'
 
+        # NOTE: optional list of other kolla container names this unit
+        # should be bound to (After/Requires/PartOf).
+        bindto_deps = ''
+        for dep in params.get('systemd_bindto') or []:
+            dep_unit = 'kolla-{}-container.service'.format(dep)
+            bindto_deps += ('After={unit}\n'
+                            'Requires={unit}\n'
+                            'PartOf={unit}\n').format(unit=dep_unit)
+
         restart_policy = params.get('restart_policy', 'no')
         if restart_policy == 'unless-stopped':
             restart_policy = 'always'
@@ -72,6 +81,7 @@ class SystemdWorker(object):
             service_name='kolla-' + name + '-container.service',
             engine=container_engine,
             deps=dependencies,
+            bindto_deps=bindto_deps,
             graceful_timeout=params.get('graceful_timeout'),
             restart_policy=restart_policy,
             restart_timeout=restart_timeout,
